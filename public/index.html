@@ -1,0 +1,535 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadCrown AI — Safer Roads, Faster Rescue</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#17101f;color:#f5efe8;overflow-x:hidden}
+:root{--amber:#ff5a4e;--coral:#c2185b;--sap:#4a1942;--card:rgba(255,255,255,.07);--line:rgba(255,90,78,.3)}
+#bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 520px at 85% -10%,rgba(194,24,91,.28),transparent 60%),radial-gradient(800px 500px at -10% 110%,rgba(255,90,78,.18),transparent 55%),linear-gradient(145deg,#17101f,#241331 55%,#1d0f24)}#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(circle at 50% 40%,#000,transparent 85%);animation:gridDrift 24s linear infinite}@keyframes gridDrift{to{background-position:56px 56px,56px 56px}}
+#canvas{position:fixed;inset:0;z-index:-1;opacity:.55}
+#intro{position:fixed;inset:0;z-index:50;background:radial-gradient(900px 520px at 80% 0%,rgba(194,24,91,.35),transparent 60%),linear-gradient(160deg,#17101f,#2a1538 60%,#1d0f24);color:#f5efe8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:.6s}
+#intro h1{font-size:clamp(44px,9vw,110px);margin:0;letter-spacing:2px;background:linear-gradient(90deg,#c2185b,#ff5a4e,#ff9e57);-webkit-background-clip:text;color:transparent;animation:rise 1s both}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1}}
+.road{width:min(760px,90vw);height:54px;background:#111;border-top:4px solid var(--amber);border-bottom:4px solid var(--amber);position:relative;overflow:hidden;border-radius:8px;margin:24px}
+.road:before{content:"";position:absolute;left:0;right:0;top:24px;border-top:5px dashed #fff;animation:dash 1s linear infinite}
+@keyframes dash{to{transform:translateX(40px)}}
+.bike{position:absolute;font-size:38px;top:4px;animation:ride 3s ease-in-out infinite alternate}
+@keyframes ride{from{left:4%}to{left:86%}}
+button{background:linear-gradient(90deg,var(--amber),var(--coral));border:0;padding:12px 18px;border-radius:12px;font-weight:800;cursor:pointer;color:#33102e}
+button.ghost{background:rgba(255,255,255,.08);color:#f5efe8;border:1px solid var(--line)}
+.layout{display:flex;min-height:100vh}
+aside{width:272px;padding:22px 16px;position:sticky;top:0;height:100vh;overflow-y:auto;background:rgba(23,16,31,.92);backdrop-filter:blur(16px);border-right:1px solid rgba(255,255,255,.1)}
+.logo{font-size:28px;font-weight:900}.logo span{color:var(--amber)}
+nav{margin-top:22px;display:flex;flex-direction:column;gap:8px}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.055);color:#f5efe8;padding:13px 14px;margin:0;border:1px solid rgba(255,255,255,.12);border-radius:14px;font-size:14px;letter-spacing:.2px;transition:.25s}nav button:hover{background:rgba(255,255,255,.11);transform:translateX(3px)}
+
+nav button.active{background:linear-gradient(90deg,rgba(194,24,91,.85),rgba(255,90,78,.75));color:#fff;border-color:rgba(255,255,255,.35);box-shadow:0 10px 26px rgba(194,24,91,.35)}
+.credit{position:absolute;bottom:20px;left:18px;font-size:13px;opacity:.9}
+main{flex:1;padding:28px;max-width:1180px;margin:auto}
+.page{display:none;animation:rise .45s both}.page.active{display:block}
+.hero{padding:30px;border:1px solid rgba(255,255,255,.14);border-radius:24px;background:linear-gradient(120deg,rgba(255,255,255,.09),rgba(194,24,91,.16))}
+.hero h2{font-size:clamp(34px,5vw,58px);margin:6px 0}.tag{color:var(--amber);font-weight:800;letter-spacing:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:18px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(10px)}
+.big{font-size:38px;font-weight:900;color:var(--amber)}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#f5efe8;margin:6px 0 12px}
+label{font-weight:700;font-size:14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;padding:5px 10px;border-radius:20px;background:rgba(255,90,78,.14);border:1px solid var(--line);font-size:12px;font-weight:800}
+.alert{padding:14px;border-radius:14px;background:rgba(255,107,94,.18);border:1px solid var(--coral)}
+.ok{background:rgba(255,181,158,.35);border-color:var(--amber)}
+.map{height:360px;border-radius:20px;position:relative;overflow:hidden;background:linear-gradient(135deg,#4a1942,#6d214f);border:1px solid var(--line)}
+.route{position:absolute;inset:40px;border:4px dashed var(--amber);border-radius:50%;transform:rotate(-8deg)}
+.pin{position:absolute;width:34px;height:34px;border-radius:50%;background:var(--coral);display:grid;place-items:center;font-weight:900;cursor:pointer;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.18)}}
+.bar{height:14px;background:#ffe9dc;border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--coral))}
+#chatlog{height:300px;overflow:auto;display:flex;flex-direction:column;gap:10px}.msg{padding:11px 14px;border-radius:14px;background:var(--card);max-width:85%}.me{align-self:flex-end;background:rgba(255,90,78,.18)}
+#toast{position:fixed;right:18px;bottom:18px;background:rgba(255,255,255,.08);color:#f5efe8;padding:14px 18px;border-radius:14px;font-weight:800;display:none;z-index:60}
+.card{transition:transform .25s,box-shadow .25s;transform-style:preserve-3d}.card:hover{transform:translateY(-5px) rotateX(2deg) rotateY(-2deg);box-shadow:0 22px 50px rgba(0,0,0,.35)}
+.hero{position:relative;overflow:hidden}.hero:after{content:"";position:absolute;inset:auto -10% -55% -10%;height:70%;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(255,255,255,.28) 46px 52px),linear-gradient(180deg,transparent,#f7d9c8);transform:perspective(420px) rotateX(62deg);animation:roadmove 1.1s linear infinite;opacity:.55;pointer-events:none}
+@keyframes roadmove{to{background-position:64px 0,0 0}}
+.gauge{width:190px;height:190px;margin:auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--amber) calc(var(--v)*1%),#ffe9dc 0);box-shadow:0 0 45px rgba(255,90,78,.3);animation:floaty 3s ease-in-out infinite}
+.gauge div{width:142px;height:142px;border-radius:50%;background:#241331;color:#f5efe8;display:grid;place-items:center;text-align:center}
+@keyframes floaty{50%{transform:translateY(-9px) rotate(1deg)}}
+.kpi3d{perspective:800px}.tilt{will-change:transform}
+.check{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.06);padding:12px;border-radius:12px;margin:8px 0}.check input{width:auto;margin-top:3px}
+.timeline{border-left:3px solid var(--amber);padding-left:18px}.timeline div{margin:14px 0;position:relative}.timeline div:before{content:"";position:absolute;left:-26px;top:4px;width:13px;height:13px;border-radius:50%;background:var(--coral);border:2px solid #fff}
+.mobileNav{display:none}
+@media(max-width:760px){aside{display:none}main{padding:16px 14px 84px}.mobileNav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#241331;padding:8px;gap:6px;z-index:40;overflow:auto}.mobileNav button{white-space:nowrap;padding:10px}}
+
+.ambScene{width:min(760px,92vw);height:190px;position:relative;perspective:700px;margin:18px}
+.hospitalPlus{position:absolute;left:7%;top:2px;width:62px;height:62px;border-radius:18px;background:#fff;color:#e91e63;font-size:52px;font-weight:900;line-height:58px;box-shadow:0 14px 30px rgba(194,24,91,.25);animation:floaty 2.4s ease-in-out infinite}.helmetBadge{position:absolute;right:4%;bottom:48px;background:#fff;border-radius:999px;padding:8px 14px;font-weight:900;color:#4a1942;box-shadow:0 12px 26px rgba(74,25,66,.2);animation:floaty 2.2s ease-in-out infinite}.helmetBadge span{font-size:13px;margin-left:4px}
+
+.heart{position:absolute;right:16%;top:8px;font-size:42px;animation:floaty 2s ease-in-out infinite}
+.ambRoad{position:absolute;left:0;right:0;bottom:8px;height:44px;background:#4a1942;border-radius:10px;transform:perspective(500px) rotateX(48deg);overflow:hidden}
+.ambRoad:before{content:"";position:absolute;left:0;right:0;top:19px;border-top:5px dashed #fff;animation:dash .7s linear infinite}
+.gpsMap{height:380px;border-radius:22px;position:relative;overflow:hidden;background:linear-gradient(135deg,#ffe9dc,#ffd1dc);border:2px solid rgba(194,24,91,.25)}
+.gpsRoad{position:absolute;left:-10%;right:-10%;top:46%;height:74px;background:#4a1942;transform:rotate(-7deg);border-radius:14px}
+.gpsRoad:before{content:"";position:absolute;left:0;right:0;top:34px;border-top:6px dashed #fff;animation:dash .8s linear infinite}
+.veh{position:absolute;font-size:64px;left:12%;top:38%;transition:left .5s;filter:drop-shadow(0 14px 14px rgba(0,0,0,.3))}
+.zoneTag{position:absolute;padding:7px 11px;border-radius:20px;background:#fff;font-weight:900;font-size:13px;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.curve{position:absolute;right:10%;top:16%;font-size:44px;animation:pulse 1.2s infinite}
+.speedo{width:170px;height:170px;border-radius:50%;margin:auto;display:grid;place-items:center;background:conic-gradient(from -120deg,#ff5a4e calc(var(--v)*.666%),#ffe9dc 0 66.6%,rgba(255,233,220,.25) 66.6%);box-shadow:0 18px 40px rgba(194,24,91,.25)}
+.speedo>div:not(.needle){width:128px;height:128px;border-radius:50%;background:#241331;color:#f5efe8;display:grid;place-items:center;text-align:center}
+.sosFront{margin-top:16px;width:100%;padding:20px;font-size:22px;border-radius:18px;background:linear-gradient(90deg,#c2185b,#ff5a4e);color:#fff;box-shadow:0 16px 40px rgba(194,24,91,.45)}
+.switchGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:16px 0}
+.swCard{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px}
+.swRow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.switch{position:relative;width:64px;height:34px;flex:none}.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:rgba(255,255,255,.18);border-radius:999px;transition:.3s;cursor:pointer}
+.slider:before{content:"";position:absolute;width:26px;height:26px;left:4px;top:4px;background:#fff;border-radius:50%;transition:.3s}
+.switch input:checked + .slider{background:linear-gradient(90deg,#c2185b,#ff5a4e)}
+.switch input:checked + .slider:before{transform:translateX(30px)}
+.status{font-size:13px;opacity:.9;margin-top:8px;min-height:34px}
+
+/* v11 live GPS speedometer */
+.speedo{width:min(280px,78vw);height:min(280px,78vw);position:relative;transition:.3s}
+.speedo>div:not(.needle){width:72%;height:72%;position:relative;z-index:2}
+.speedo.over{animation:overPulse .7s infinite alternate;box-shadow:0 0 0 8px rgba(255,40,40,.25),0 18px 50px rgba(255,40,40,.45)}
+@keyframes overPulse{to{transform:scale(1.035)}}
+.needle{position:absolute;left:50%;bottom:50%;width:5px;height:42%;background:#fff;border-radius:99px;transform-origin:50% 100%;transform:translateX(-50%) rotate(var(--needle,-120deg));z-index:1;box-shadow:0 0 10px rgba(0,0,0,.5);transition:transform .45s}
+.needle:after{content:"";position:absolute;left:50%;bottom:-11px;width:22px;height:22px;border-radius:50%;background:#fff;transform:translateX(-50%)}
+.tick{position:absolute;font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 4px #000;z-index:2;transform:translate(-50%,-50%)}
+.limitSign{width:150px;height:150px;border-radius:50%;background:#fff;color:#17101f;border:16px solid #e53935;display:grid;place-items:center;margin:auto;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.3)}
+.limitSign b{font-size:52px;line-height:1}.limitSign span{font-size:13px;font-weight:900}
+.driveInstruction{padding:18px;border-radius:18px;background:linear-gradient(90deg,rgba(194,24,91,.35),rgba(255,90,78,.22));border:2px solid #ff5a4e;font-size:clamp(18px,3vw,26px);font-weight:900;text-align:center;margin:16px 0}
+.driveInstruction.safe{background:rgba(255,181,158,.18);border-color:#ffb35c}
+#driveMap{height:420px;border-radius:22px;overflow:hidden;border:2px solid rgba(255,90,78,.45);z-index:1;background:#241331}
+.gpsDot{width:34px;height:34px;border-radius:50%;background:#ff5a4e;border:4px solid #fff;box-shadow:0 0 0 10px rgba(255,90,78,.28),0 8px 20px rgba(0,0,0,.35);display:grid;place-items:center;font-size:17px;animation:gpsPulse 1.4s infinite}
+@keyframes gpsPulse{50%{box-shadow:0 0 0 18px rgba(255,90,78,.08),0 8px 20px rgba(0,0,0,.35)}}
+.speedStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+/* v7 box menu professional v8 live protection */</style><link rel="stylesheet" href="/vendor/leaflet.css"><script src="/vendor/leaflet.js"></script><style>.leafletMap{height:460px;border-radius:22px;overflow:hidden;border:2px solid rgba(194,24,91,.3);z-index:1}.mapBtns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.touchFx{position:fixed;pointer-events:none;z-index:9999;font-size:22px;animation:touchPop 1s ease-out forwards}@keyframes touchPop{to{transform:translate(var(--dx),var(--dy)) scale(1.8) rotate(40deg);opacity:0}}.ripple{position:fixed;border:3px solid #ff5a4e;border-radius:50%;pointer-events:none;z-index:9998;animation:rip .7s ease-out forwards}@keyframes rip{from{width:10px;height:10px;opacity:1}to{width:120px;height:120px;opacity:0;transform:translate(-55px,-55px)}}.signToggle{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.07);color:#f5efe8;border-radius:18px;padding:14px;cursor:pointer;border:2px solid #ffd1dc;transition:.3s}.signToggle .sign{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:#ffe9dc;transition:.5s;flex:none}.signToggle.on{border-color:#ff5a4e;background:rgba(194,24,91,.18)}.signToggle.on .sign{transform:rotate(360deg) scale(1.12);background:#c2185b}.wheelToggle .sign{border-radius:14px}.visorToggle .sign{border-radius:50% 50% 18px 18px}.humanSvg{width:min(520px,92vw);position:absolute;left:50%;top:-18px;transform:translateX(-50%);animation:humanFloat 2.8s ease-in-out infinite alternate;filter:drop-shadow(0 22px 20px rgba(194,24,91,.22))}@keyframes humanFloat{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-10px)}}.humanScene{height:215px}.hospScroll{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:6px;scroll-behavior:smooth}.hospScroll::-webkit-scrollbar{width:10px}.hospScroll::-webkit-scrollbar-thumb{background:#ff5a4e;border-radius:8px}.hospItem{background:rgba(255,255,255,.07);color:#f5efe8;border:2px solid #ffd1dc;border-radius:16px;padding:14px;display:flex;justify-content:space-between;gap:12px;align-items:center}.hospItem:first-child{border-color:#ff5a4e;background:rgba(194,24,91,.18)}.dist{font-size:22px;font-weight:900;color:#c2185b;white-space:nowrap}</style></head><body>
+<div id="bg"></div><canvas id="canvas"></canvas>
+<div id="intro"><div class="tag">ROAD SAFETY HACKATHON 2027</div><h1>ROADCROWN AI</h1><p>Wear Helmet. Drive Safe. Reach Home Happy.</p><div class="ambScene humanScene" aria-label="Happy family reaching home safe"><div class="hospitalPlus" aria-label="Care">✚</div><div class="helmetBadge">⛑️<span>Wear Helmet</span></div>
+<svg class="humanSvg" viewBox="0 0 420 210" role="img" aria-label="Smiling rider with helmet, family and home">
+<circle cx="360" cy="38" r="26" fill="#ffb35c"/><g stroke="#ff9e57" stroke-width="5" stroke-linecap="round"><path d="M360 2v10M360 64v10M324 38h10M386 38h10M335 13l7 7M378 56l7 7M385 13l-7 7M342 56l-7 7"/></g>
+<path d="M28 108 L78 66 L128 108 V168 H28Z" fill="#fff" stroke="#c2185b" stroke-width="5" stroke-linejoin="round"/><path d="M18 110 L78 58 L138 110" fill="none" stroke="#ff5a4e" stroke-width="10" stroke-linecap="round"/><rect x="62" y="126" width="32" height="42" rx="6" fill="#ff5a4e"/><path d="M78 92c-8-12-30-4-24 10 4 10 24 18 24 18s20-8 24-18c6-14-16-22-24-10z" fill="#e91e63"/>
+<ellipse cx="250" cy="188" rx="150" ry="13" fill="rgba(74,25,66,.16)"/>
+<circle cx="205" cy="72" r="30" fill="#ffd9b8"/><path d="M172 70a33 33 0 0 1 66 0z" fill="#c2185b"/><rect x="168" y="66" width="74" height="10" rx="5" fill="#ff5a4e"/><circle cx="194" cy="78" r="4" fill="#4a1942"/><circle cx="216" cy="78" r="4" fill="#4a1942"/><path d="M194 90q11 10 22 0" stroke="#4a1942" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="182" cy="88" r="6" fill="#ffb3ab"/><circle cx="228" cy="88" r="6" fill="#ffb3ab"/>
+<path d="M178 108q27-14 54 0l10 58H168z" fill="#ff7a59"/><path d="M182 112 L232 160" stroke="#4a1942" stroke-width="9" stroke-linecap="round"/><circle cx="205" cy="132" r="9" fill="#fff"/><path d="M205 126v12M199 132h12" stroke="#e91e63" stroke-width="4" stroke-linecap="round"/>
+<path d="M232 118q38-22 48-48" stroke="#ffd9b8" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="284" cy="64" r="11" fill="#ffd9b8"/><path d="M284 53v-14" stroke="#ffd9b8" stroke-width="9" stroke-linecap="round"/>
+<path d="M178 120q-34 12-42 38" stroke="#ffd9b8" stroke-width="14" fill="none" stroke-linecap="round"/>
+<circle cx="312" cy="104" r="22" fill="#ffd9b8"/><path d="M288 102a24 24 0 0 1 48 0z" fill="#7b1e5a"/><circle cx="304" cy="108" r="3" fill="#4a1942"/><circle cx="320" cy="108" r="3" fill="#4a1942"/><path d="M304 117q8 7 16 0" stroke="#4a1942" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M292 130q20-10 40 0l7 40h-54z" fill="#c2185b"/><path d="M332 138q26-8 34-28" stroke="#ffd9b8" stroke-width="11" fill="none" stroke-linecap="round"/>
+<path d="M150 178h240" stroke="#4a1942" stroke-width="6" stroke-linecap="round" stroke-dasharray="26 18"/>
+</svg><div class="heart">❤️</div><div class="ambRoad"></div></div><p><b>Every life matters. Reach home safe.</b></p><div class="row"><button onclick="enter()">Enter RoadCrown</button><button class="ghost" onclick="enter()">Skip Intro</button></div><p>Created by Kathiravan A P</p></div>
+
+<div class="layout"><aside><div class="logo">Road<span>Crown</span> AI</div><p>Safer roads, faster rescue.</p>
+<nav id="nav"></nav><div class="credit">Created by Kathiravan A P</div></aside>
+<main id="main"></main></div>
+<div class="mobileNav" id="mnav"></div><div id="toast"></div>
+
+<script>
+const pages=[['dashboard','Dashboard'],['protect','Live Protection'],['mission','Problem Statement'],['drive','Drive Mode GPS'],['speed','Speed Guard'],['rider','Rider Safety'],['emergency','Emergency SOS'],['map','Safe Route Map'],['report','Report Hazard'],['trip','Trip Care'],['help','Help Nearby'],['rewards','Rewards'],['ai','Life AI'],['toggles','Safety Toggles'],['guidance','App Guidance']];
+let state=JSON.parse(localStorage.getItem('roadcrown')||'{"points":340,"reports":[],"sos":0}');
+const save=()=>localStorage.setItem('roadcrown',JSON.stringify(state));
+const toast=m=>{let t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)};
+function enter(){let i=document.getElementById('intro');if(!i)return;i.style.opacity=0;setTimeout(()=>{let j=document.getElementById('intro');if(j)j.remove()},500)}
+setTimeout(()=>{if(document.getElementById('intro'))enter()},7000);
+const nav=document.getElementById('nav'),mnav=document.getElementById('mnav'),main=document.getElementById('main');
+pages.forEach(([id,name])=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>show(id);b.id='nav-'+id;nav.appendChild(b);
+let m=document.createElement('button');m.textContent=name;m.onclick=()=>show(id);mnav.appendChild(m);});
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.id==='nav-'+id));window.scrollTo(0,0)}
+
+main.innerHTML=`
+<section class="page active" id="dashboard"><div class="hero"><div class="tag">SAFER SPEEDS • TWO-WHEELER SAFETY • EMERGENCY CARE</div><h2>Every rider home safe.</h2><p>RoadCrown AI warns before overspeeding, checks rider protection, and connects accidents to emergency care inside the golden hour.</p><div class="row"><button onclick="judgeDemo()">▶ Judge Demo</button><button class="ghost" onclick="show('emergency')">Emergency SOS</button></div></div>
+<button class="sosFront" onclick="show('emergency');accidentSOS()">🆘 ACCIDENT SOS — Family + Ambulance 108</button>
+<div class="switchGrid" id="frontSwitches">
+<div class="swCard"><div class="swRow"><b>📍 Live GPS</b><label class="switch"><input type="checkbox" id="swGps" onchange="toggleGPS(this)"><span class="slider"></span></label></div><div class="status" id="gpsStatus">Off — turn on for live location & speed (browser permission).</div></div>
+<div class="swCard"><div class="swRow"><b>⚫ Blackspot Alert</b><label class="switch"><input type="checkbox" id="swBlack" onchange="toggleBlackspot(this)"><span class="slider"></span></label></div><div class="status" id="blackStatus">Off — warns near accident-prone zones.</div></div>
+<div class="swCard"><div class="swRow"><b>👨‍👩‍👧 Family Live</b><label class="switch"><input type="checkbox" id="swFamily" onchange="toggleFamily(this)"><span class="slider"></span></label></div><div class="status" id="familyStatus">Off — share live trip with family.</div></div>
+<div class="swCard"><div class="swRow"><b>💥 Crash Detection</b><label class="switch"><input type="checkbox" id="swCrash" onchange="toggleCrash(this)"><span class="slider"></span></label></div><div class="status" id="crashStatus">Off — sudden impact starts SOS countdown.</div></div>
+<div class="swCard"><div class="swRow"><b>📴 Offline Mode</b><label class="switch"><input type="checkbox" id="swOffline" onchange="toggleOffline(this)"><span class="slider"></span></label></div><div class="status" id="offlineStatus">Off — first aid + SOS work without internet.</div></div>
+</div>
+<div class="grid"><div class="card"><div class="big" id="score">82</div><b>Safety Score</b><p>Based on speed, helmet and trip behaviour in this demo.</p></div>
+<div class="card"><div class="big">38 km/h</div><b>Safe City Speed</b><p>School and hospital zones: 25 km/h.</p></div>
+<div class="card"><div class="big">&lt; 60 min</div><b>Golden Hour</b><p>Fast SOS, hospital route and first-aid steps.</p></div>
+<div class="card"><div class="big" id="points">${state.points}</div><b>Safe Points</b><p>Earn rewards for safe trips and hazard reports.</p></div></div>
+<div class="grid kpi3d"><div class="card tilt"><div class="gauge" style="--v:82"><div><span><b style="font-size:34px">82</b><br>Safety Score</span></div></div><p style="text-align:center">Live demo score from speed + helmet + trip habits.</p></div>
+<div class="card tilt"><h3>👨‍👩‍👧 Family Peace of Mind</h3><p>Share trip status with family, arrival time and SOS contact in one tap.</p><button onclick="show('trip')">Open Trip Care</button></div>
+<div class="card tilt"><h3>🛑 Braking Distance</h3><p>At 60 km/h you need much more road to stop than at 40. See it clearly before you speed.</p><button onclick="show('speed')">Try Braking Lab</button></div></div>
+<div class="grid"><div class="card"><h3>⚠ High-risk zones today</h3><p>• Avinashi Road junction — overspeeding<br>• School zone, Peelamedu — peak hour<br>• NH-544 curve — wet road</p></div>
+<div class="card"><h3>🏥 Nearest emergency care</h3><p>• City Trauma Centre — 2.4 km<br>• General Hospital — 3.8 km<br>• Ambulance point — 1.2 km</p><button onclick="show('map')">View Safe Route</button></div></div></section>
+
+
+<section class="page" id="protect"><h2>Live Protection</h2><p>Important safety switches — GPS, blackspot, family, crash detection and offline. Accident SOS is always in front.</p>
+<button class="sosFront" onclick="show('emergency');accidentSOS()">🆘 ACCIDENT SOS — Call 108 / Alert Family</button>
+<div class="grid">
+<div class="card"><h3>📍 Live GPS</h3><p id="gpsDetail">Turn on Live GPS switch on Dashboard. Uses browser geolocation with your permission; speed shown if device provides it.</p><button onclick="document.getElementById('swGps').checked=true;toggleGPS(document.getElementById('swGps'))">Start Live GPS</button></div>
+<div class="card"><h3>⚫ Blackspot Zones</h3><div id="blackList"></div><p>Sample blackspot data for demo; official blackspot list needs authority data.</p></div>
+<div class="card"><h3>👨‍👩‍👧 Family Live Location</h3><label>Family contact name</label><input id="famName" placeholder="e.g. Mother"><button onclick="shareFamily()">Copy Live Share Message</button><div id="famOut"></div></div>
+<div class="card"><h3>💥 Crash Detection</h3><p>Uses phone motion sensor where browser allows. Test safely with simulation.</p><button onclick="simulateCrash()">Simulate Crash (Demo)</button> <button class="ghost" onclick="cancelCrash()">I Am Safe — Cancel</button><div id="crashOut"></div></div>
+<div class="card"><h3>📴 Offline First Aid</h3><p>• Call 108 / 112<br>• Check breathing, press clean cloth on bleeding<br>• Do not remove helmet if neck injury suspected<br>• Keep person warm, note location landmark</p><button onclick="toggleOffline({checked:true})">Enable Offline Cache</button><div id="offOut"></div></div>
+</div></section>
+
+<section class="page" id="mission"><h2>Problem Statement — Exactly Implemented</h2><p>Road Safety Hackathon 2027 official themes, one by one. Tap each theme to open the working feature.</p><div class="grid">
+<div class="card tilt"><div class="big">1</div><h3>Safer Speeds</h3><p>Zone limits: school/hospital 25, market 20, city 40, town 50, highway 80 km/h. Overspeed voice warning, curve alert, braking-distance lab.</p><button onclick="show('speed')">Open Speed Guard</button> <button class="ghost" onclick="show('drive')">Drive Mode GPS</button></div>
+<div class="card tilt"><div class="big">2</div><h3>Two-Wheeler Safety</h3><p>Helmet + pillion check, seat-belt for car, distraction guard, weather advice, pre-ride checklist, fatigue breaks.</p><button onclick="show('rider')">Open Rider Safety</button> <button class="ghost" onclick="show('trip')">Trip Care</button></div>
+<div class="card tilt"><div class="big">3</div><h3>Emergency Care</h3><p>Golden-hour SOS, family message flow, ambulance 108 / police 112, first-aid steps, nearest trauma care, safe route.</p><button onclick="show('emergency')">Open Emergency SOS</button> <button class="ghost" onclick="show('help')">Help Nearby</button></div></div>
+<div class="card"><h3>How judges can verify in 60 seconds</h3><p>1) Drive Mode: start Live GPS or use demo speed, choose Narrow/Market road, raise speed — big speedometer, limit sign, map marker and English “Go slow” voice. 2) Rider Safety: helmet check. 3) Emergency SOS: golden-hour timer + first aid. Demo data is labelled; real emergency: call 108 / 112.</p><button onclick="judgeDemo()">▶ Start Judge Demo</button></div></section>
+
+<section class="page" id="drive"><h2>Drive Mode — Live GPS Speedometer</h2><p>Turn on Live GPS and allow location permission. RoadCrown shows <b>where you are on the real map</b>, calculates your current speed, shows this road speed limit, and speaks in English: <b>“Go slow. Do not go above the limit.”</b></p>
+<div class="driveInstruction" id="driveInstruction">This road limit is 50 km/h. Do not go above 50 km/h.</div>
+<div class="grid">
+<div class="card"><h3>🚗 Choose Vehicle</h3><div class="row"><button onclick="setVehicle('bike')">🏍️ Bike</button><button class="ghost" onclick="setVehicle('car')">🚗 Car</button></div><div id="vehOut" class="alert ok" style="margin-top:12px">Bike selected — wear helmet, strap tight.</div>
+<h3 style="margin-top:18px">🛣️ Road Type &amp; Speed Limit</h3><select id="routeType" onchange="routeChange()"><option value="narrow">Narrow road — 10 km/h</option><option value="market">Market road — 20 km/h</option><option value="school">School / Hospital zone — 25 km/h</option><option value="city">City road — 40 km/h</option><option value="town" selected>Town road — 50 km/h</option><option value="highway">Highway — 80 km/h (car up to 100 where allowed)</option></select>
+<p id="roadInstruction">Town road: keep speed at or below <b>50 km/h</b>. Slow down near crossings, schools and hospitals.</p>
+<label>Demo speed (only when GPS is off): <b id="gpsSpeedVal">45</b> km/h</label><input type="range" id="gpsSpeed" min="0" max="120" value="45" oninput="demoSpeedChange()"><div id="gpsOut"></div></div>
+<div class="card" style="text-align:center"><h3>Current Speed</h3><div class="speedo" id="speedo" style="--v:37;--needle:-30deg"><span class="tick" style="left:16%;top:78%">0</span><span class="tick" style="left:10%;top:45%">20</span><span class="tick" style="left:27%;top:17%">40</span><span class="tick" style="left:50%;top:8%">60</span><span class="tick" style="left:73%;top:17%">80</span><span class="tick" style="left:90%;top:45%">100</span><span class="tick" style="left:84%;top:78%">120</span><div class="needle"></div><div><span><b style="font-size:58px" id="speedoNum">45</b><br><b>km/h</b><br><small id="speedSource">SPEED • DEMO</small></span></div></div><p id="limitTxt"><b>Town road limit 50 km/h</b></p><p id="speedStatus">Safe speed. Keep below 50 km/h.</p></div>
+<div class="card" style="text-align:center"><h3>Road Speed Limit</h3><div class="limitSign"><span><b id="limitSignNum">50</b><br><span>km/h MAX</span></span></div><p><b>Do not go above this speed on this road.</b></p><div class="row" style="justify-content:center"><button onclick="startDriveGPS()">📍 Start Live GPS</button><button class="ghost" onclick="stopDriveGPS()">Stop GPS</button></div><label class="check"><input type="checkbox" id="voiceOn" checked><span>English voice warnings ON</span></label><label class="check"><input type="checkbox" id="followMap" checked><span>Follow my location on map</span></label><p id="gpsDriveStatus">GPS is off. Demo speed is showing. Start Live GPS for your real location and speed.</p></div>
+</div>
+<div class="speedStats"><div class="card"><div class="big" id="statDistance">0.00 km</div><b>GPS Trip Distance</b></div><div class="card"><div class="big" id="statMax">45 km/h</div><b>Maximum Speed</b></div><div class="card"><div class="big" id="statAccuracy">—</div><b>GPS Accuracy</b></div><div class="card"><div class="big" id="statAlerts">0</div><b>Overspeed Alerts</b></div></div>
+<h3>📍 Live GPS Map — You Are Here</h3><div id="driveMap"></div><p id="driveMapInfo">Live map ready. Start GPS to see your location marker. Map tiles need internet.</p>
+<div class="gpsMap" style="margin-top:16px"><div class="gpsRoad"></div><div class="veh" id="vehIcon">🏍️</div><div class="zoneTag" style="left:4%;top:10%">Narrow 10</div><div class="zoneTag" style="left:24%;top:8%">Market 20</div><div class="zoneTag" style="left:44%;top:10%">City 40</div><div class="zoneTag" style="left:62%;top:8%">Town 50</div><div class="zoneTag" style="right:5%;bottom:10%">Highway 80–100</div><div class="curve">⚠️↩️</div><div class="zoneTag" style="right:6%;top:30%">Curve ahead — slow down</div></div>
+<div class="row" style="margin-top:14px"><button onclick="curveAlert()">⚠️ Curve Alert</button><button class="ghost" onclick="speakGuide()">🔊 English Voice Guide</button><button class="ghost" onclick="testGoSlow()">🔊 Test “Go Slow” Voice</button><button onclick="accidentSOS()">🆘 Accident SOS</button></div><div id="sosOut" style="margin-top:12px"></div></section>
+<section class="page" id="speed"><h2>Speed Guard</h2><p>Move the speed slider. RoadCrown compares speed with the zone limit and warns instantly.</p>
+<div class="card"><label>Zone</label><select id="zone" onchange="speedCheck()"><option value="25">School / Hospital Zone — 25 km/h</option><option value="40" selected>City Road — 40 km/h</option><option value="60">State Highway — 60 km/h</option><option value="80">National Highway — 80 km/h</option></select>
+<label>Your speed: <span id="speedVal">46</span> km/h</label><input type="range" min="0" max="120" value="46" id="speedRange" oninput="speedCheck()">
+<div class="bar"><i id="speedBar" style="width:38%"></i></div><div id="speedMsg" style="margin-top:14px"></div>
+<div class="row"><button onclick="voiceAlert()">🔊 Voice Alert</button><button class="ghost" onclick="safeTrip()">Complete Safe Trip +50 pts</button></div></div>
+<div class="card"><h3>🛑 Braking Distance Lab</h3><p>Reaction time + braking distance grows fast with speed. Wet road makes it longer.</p>
+<label>Road condition</label><select id="roadCond" onchange="brakeCalc()"><option value="1">Dry road</option><option value="1.6">Wet road</option><option value="2.1">Rain + worn tyre</option></select>
+<div id="brakeOut"></div></div></section>
+
+<section class="page" id="rider"><h2>Rider Safety Check</h2><div class="grid">
+<div class="card"><h3>🪖 Helmet Check</h3><p>Demo check before starting the trip.</p><select id="helmet"><option>Helmet worn correctly</option><option>Helmet not worn</option><option>Helmet strap loose</option></select><button onclick="helmetCheck()">Check Helmet</button><div id="helmetMsg"></div></div>
+<div class="card"><h3>🌧 Weather & Road</h3><select id="weather"><option>Clear road</option><option>Rain — wet road</option><option>Night — low visibility</option><option>Fog</option></select><button onclick="weatherCheck()">Get Safe Advice</button><div id="weatherMsg"></div></div>
+<div class="card"><h3>📱 Distraction Guard</h3><p>Phone use while riding multiplies crash risk.</p><button onclick="toast('Distraction Guard ON: calls auto-reply while riding')">Turn On Guard</button></div>
+<div class="card"><h3>👥 Pillion Safety</h3><p>Second helmet, footrest check, no side-saddle risk warning.</p><button onclick="toast('Pillion checklist completed +20 points');addPoints(20)">Complete Checklist</button></div></div></section>
+
+<section class="page" id="emergency"><h2>Emergency SOS</h2><div class="alert"><b>Golden Hour starts now.</b> One tap shares location, alerts ambulance and shows first-aid steps. Demo only — in a real emergency call 108 / 112.</div>
+<div class="grid"><div class="card"><div class="big" id="sosTimer">00:00</div><b>Response Timer</b><p id="sosStatus">SOS not sent yet.</p><button onclick="sendSOS()">🚨 Send SOS</button> <button class="ghost" onclick="stopSOS()">I am Safe</button></div>
+<div class="card"><h3>First Aid — First 5 Minutes</h3><p>1. Make the scene safe, switch on hazard lights.<br>2. Check breathing; call 108.<br>3. Do not remove helmet if neck injury is suspected.<br>4. Press clean cloth on bleeding.<br>5. Keep the person warm and still.</p></div>
+<div class="card"><h3>Emergency Contacts</h3><p>Ambulance: <b>108</b><br>Police / Emergency: <b>112</b><br>Family contact: saved in profile</p><button onclick="toast('Family contact alerted (demo)')">Alert Family</button></div></div></section>
+
+<section class="page" id="map"><h2>Real World Map — India &amp; World</h2><p>Real OpenStreetMap of India and the world. Zoom in to your street. Live map tiles need internet. Tap My Location and allow permission to see your live GPS marker.</p><div class="mapBtns"><button onclick="mapGo(20.5937,78.9629,5,'India')">🇮🇳 India</button><button onclick="mapGo(11.0168,76.9558,12,'Coimbatore')">Coimbatore</button><button onclick="mapGo(13.0827,80.2707,12,'Chennai')">Chennai</button><button onclick="mapGo(20,0,2,'World')">🌍 World</button><button onclick="locateMe()">📍 My Location</button></div><div id="realMap" class="leafletMap"></div><p id="mapInfo">Map loading…</p></section>
+
+<section class="page" id="report"><h2>Report Road Hazard</h2><div class="card">
+<label>Hazard type</label><select id="hazType"><option>Pothole</option><option>Broken signal</option><option>Oil spill</option><option>No street light</option><option>Wrong-side driving</option><option>Open manhole</option></select>
+<label>Location</label><input id="hazLoc" placeholder="e.g. Avinashi Road near signal">
+<label>Details</label><textarea id="hazText" placeholder="What did you see?"></textarea>
+<button onclick="submitReport()">Submit Report +30 pts</button><div id="reportList"></div></div></section>
+
+<section class="page" id="trip"><h2>Trip Care — For You & Family</h2><p>Daily-use tools (demo — no real tracking sent): family trip share, fatigue break reminder, documents expiry and pre-ride checklist.</p>
+<div class="grid"><div class="card"><h3>👨‍👩‍👧 Family Trip Share</h3><label>Going to</label><input id="dest" placeholder="e.g. College / Home / Office"><label>Expected reach time</label><input id="eta" type="time"><button onclick="shareTrip()">Share Trip Status</button><div id="shareOut"></div></div>
+<div class="card"><h3>😴 Fatigue Break Reminder</h3><p>Long ride? Take a break every 90 minutes. Sleepy riding is as dangerous as drunk riding.</p><label>Ride duration (minutes)</label><input id="rideMin" type="number" value="120"><button onclick="fatigueCheck()">Plan My Breaks</button><div id="fatigueOut"></div></div>
+<div class="card"><h3>🪪 Vehicle Documents</h3><label>Insurance expiry</label><input id="insExp" type="date"><label>Licence expiry</label><input id="licExp" type="date"><button onclick="docCheck()">Check Expiry</button><div id="docOut"></div></div>
+<div class="card"><h3>✅ 60-Second Pre-Ride Checklist</h3><div id="preList"></div><button onclick="preRide()">Complete Checklist +25 pts</button><div id="preOut"></div></div></div></section>
+
+<section class="page" id="help"><h2>Help Nearby</h2><p>When something goes wrong, people need the right help fast (sample nearby data in demo) — hospital, ambulance, police, puncture and fuel.</p>
+<div class="grid"><div class="card" style="grid-column:1/-1"><h3>🏥 Nearby Hospitals — Nearest First</h3>
+<p>Select your area. Hospitals appear nearest first in a scroll list. <b>Honest note:</b> this is an area-based <b>sample example list</b> for the demo. Use the Real World Map to zoom to your area. In an emergency, call <b>108</b>.</p>
+<label>Your Area (example)</label><select id="hospArea" onchange="renderHospitals()"><option value="coimbatore">Coimbatore — Peelamedu</option><option value="chennai">Chennai — Guindy</option><option value="madurai">Madurai — Mattuthavani</option><option value="tirupur">Tirupur — Old Bus Stand</option></select>
+<div class="hospScroll" id="hospList" aria-label="Nearby hospitals scroll list"></div>
+<div class="row" style="margin-top:10px"><button onclick="show('map')">🗺️ Open Real Map (OSM)</button><button class="ghost" onclick="document.getElementById('hospList').scrollTop=0">⬆ Nearest First</button></div></div>
+<div class="card"><h3>🏥 Trauma Care</h3><p>City Trauma Centre — 2.4 km<br>General Hospital — 3.8 km<br>Ambulance point — 1.2 km</p><button onclick="show('map')">Route to Hospital</button></div>
+<div class="card"><h3>✚ Emergency Numbers</h3><p>Ambulance <b>108</b> • Emergency <b>112</b><br>Highway help <b>1033</b></p><button onclick="show('emergency')">Open SOS</button></div>
+<div class="card"><h3>🔧 Puncture / Mechanic</h3><p>Sample nearby: City Tyre Works 0.8 km, Royal Auto Care 1.5 km.</p><button onclick="toast('Mechanic details shown (demo sample)')">Show Nearby</button></div>
+<div class="card"><h3>⛽ Fuel & Rest Stop</h3><p>Sample: Fuel station 1.1 km, rest stop with water/toilet 2.0 km.</p><button onclick="toast('Rest stop added to route (demo)')">Add Rest Stop</button></div></div>
+<div class="card"><h3>🚶 Pedestrian Safety</h3><div class="timeline"><div><b>Slow near crossings</b> — children and elders may cross suddenly.</div><div><b>School zones 25 km/h</b> — morning and evening peak.</div><div><b>Bus stops</b> — people may step out from behind the bus.</div></div></div></section>
+
+<section class="page" id="rewards"><h2>Safe Rider Rewards</h2><div class="grid">
+<div class="card"><div class="big" id="points2">${state.points}</div><b>Your Safe Points</b><p>Safe trips, helmet checks and hazard reports earn points.</p></div>
+<div class="card"><h3>🏆 Leaderboard</h3><p>1. Kathiravan — 640<br>2. Dhanush — 590<br>3. Priya — 545<br>4. Arun — 510</p></div>
+<div class="card"><h3>🎖 Badges</h3><p><span class="badge">Helmet Hero</span> <span class="badge">Speed Saint</span> <span class="badge">Hazard Hunter</span></p><button onclick="downloadReport()">Download Safety Report</button></div></div></section>
+
+<section class="page" id="ai"><h2>❤️ Life AI — English</h2><p>Your English travel friend. Ask about car or bike problems, feeling unwell, vomiting, headache, accident help, police checks, rain or speed limits. Life AI replies and speaks in <b>English</b>. <b>Local knowledge guide</b> — instant answers, no internet and no external AI call. For a serious health problem, a doctor or <b>108</b> is final.</p>
+<div class="card"><div class="row"><b>Language:</b><span class="badge">English</span><span class="badge">English voice</span></div>
+<div id="chatlog" style="margin-top:12px"><div class="msg">Hello! 🙏 I am <b>Life AI</b>. How are you? Ask me: “I feel like vomiting in the car”, “Bike puncture”, “Engine is heating”, or “What is the school zone speed?”</div></div>
+<div class="row" style="margin-top:12px"><input id="chatInput" placeholder="Ask in English: hi / vomiting / headache / puncture..." style="flex:1" onkeydown="if(event.key==='Enter')askAI()"><button onclick="askAI()">Ask</button><button class="ghost" onclick="voiceInput()">🎤 Speak English</button><button class="ghost" onclick="speakLast()">🔊 English Voice</button></div>
+<div class="row"><button class="ghost" onclick="quickAsk('hi')">👋 Hi</button><button class="ghost" onclick="quickAsk('I feel like vomiting in the car')">🤢 Vomiting</button><button class="ghost" onclick="quickAsk('I have a headache and dizziness')">🤕 Headache</button><button class="ghost" onclick="quickAsk('bike puncture')">🏍️ Bike puncture</button><button class="ghost" onclick="quickAsk('engine heat and smoke')">🚗 Engine heat</button><button class="ghost" onclick="quickAsk('accident first aid')">🆘 Accident first aid</button><button class="ghost" onclick="quickAsk('school zone speed limit')">School zone speed</button></div></div></section>
+
+<section class="page" id="toggles"><h2>Safety Toggles</h2><p>RoadCrown special toggles: Tap a control to activate the safety reminder.</p><div class="grid">
+<div class="signToggle" onclick="flipToggle(this,'Helmet Reminder')"><div class="sign">⛑️</div><div><b>Helmet Visor Toggle</b><br><span>Touch to flip visor</span></div></div>
+<div class="signToggle wheelToggle" onclick="flipToggle(this,'Seat Belt Reminder')"><div class="sign">🎡</div><div><b>Steering Wheel Toggle</b><br><span>Touch to spin wheel</span></div></div>
+<div class="signToggle visorToggle" onclick="flipToggle(this,'Voice Alerts')"><div class="sign">🔊</div><div><b>Voice Horn Toggle</b><br><span>Touch for voice alert</span></div></div>
+<div class="signToggle" onclick="flipToggle(this,'Curve Alert')"><div class="sign">↩️</div><div><b>Curve Sign Toggle</b><br><span>Touch to activate curve warning</span></div></div>
+<div class="signToggle wheelToggle" onclick="flipToggle(this,'Family Share')"><div class="sign">❤️</div><div><b>Family Heart Toggle</b><br><span>Touch to share trip</span></div></div>
+<div class="signToggle visorToggle" onclick="flipToggle(this,'Night Mode Safety')"><div class="sign">🌙</div><div><b>Night Lamp Toggle</b><br><span>Touch for night safety</span></div></div>
+</div><p>👆 Touch or click anywhere on the screen — care symbols appear and move.</p></section><section class="page" id="guidance"><h2>App Guidance</h2><div class="grid">
+<div class="card"><h3>1. Start Safe</h3><p>Open Rider Safety, complete helmet and weather check before every trip.</p></div>
+<div class="card"><h3>2. Ride Safe</h3><p>Speed Guard warns when you cross the zone limit. Slow down near schools and hospitals.</p></div>
+<div class="card"><h3>3. Choose Safer Route</h3><p>Safe Route Map avoids high-risk junctions and stays near trauma care.</p></div>
+<div class="card"><h3>4. Emergency</h3><p>One tap SOS starts the golden-hour timer and shows first-aid steps. Real emergency: call 108 / 112.</p></div>
+<div class="card"><h3>5. Report & Earn</h3><p>Report potholes and hazards, earn Safe Points and badges.</p></div>
+<div class="card"><h3>6. Life AI</h3><p>Ask in English. Life AI replies and speaks in English. Emergency: 108.</p></div><div class="card"><h3>7. Trip Care & Help</h3><p>Share trip with family, plan fatigue breaks, check document expiry, find help nearby.</p></div><div class="card"><h3>Judge Demo</h3><p>Dashboard → Drive Mode Live GPS → Speed Guard → Rider Safety → SOS → Real Map → Life AI → Rewards.</p><button onclick="judgeDemo()">Start Judge Demo</button></div></div></section>`;
+show('dashboard');
+
+function addPoints(n){state.points+=n;save();document.getElementById('points').textContent=state.points;document.getElementById('points2').textContent=state.points}
+function speedCheck(){let s=+document.getElementById('speedRange').value,l=+document.getElementById('zone').value;
+document.getElementById('speedVal').textContent=s;document.getElementById('speedBar').style.width=Math.min(100,s/1.2)+'%';
+let m=document.getElementById('speedMsg');
+if(s>l+15)m.innerHTML='<div class="alert"><b>DANGER:</b> '+s+' km/h in a '+l+' km/h zone. Braking distance is much longer. Slow down now.</div>';
+else if(s>l)m.innerHTML='<div class="alert"><b>Warning:</b> You are '+(s-l)+' km/h over the limit. Ease off the throttle.</div>';
+else m.innerHTML='<div class="alert ok"><b>Safe speed.</b> '+s+' km/h within the '+l+' km/h limit. Keep it up, rider.</div>';if(document.getElementById('brakeOut'))brakeCalc();}
+speedCheck();brakeCalc();
+function voiceAlert(){let s=document.getElementById('speedRange').value,l=document.getElementById('zone').value;
+let txt=s>l?'Go slow. Warning. You are over the speed limit. Do not go above '+l+' kilometres per hour. Reduce speed now.':'You are riding at a safe speed. Well done. Keep below '+l+' kilometres per hour.';
+if('speechSynthesis' in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(txt);u.lang='en-IN';speechSynthesis.speak(u)}toast(txt)}
+function safeTrip(){addPoints(50);toast('Safe trip completed +50 points')}
+function helmetCheck(){let v=document.getElementById('helmet').value;document.getElementById('helmetMsg').innerHTML=v.includes('correctly')?'<div class="alert ok">Helmet OK. Ride safe +20 points.</div>':'<div class="alert">Fix helmet before riding. Helmet reduces fatal head injury risk greatly.</div>';if(v.includes('correctly'))addPoints(20)}
+function weatherCheck(){let v=document.getElementById('weather').value;let advice=v.includes('Rain')?'Wet road: reduce speed 30%, double following distance.':v.includes('Night')?'Night: reflective jacket, headlight check, avoid unlit roads.':v.includes('Fog')?'Fog: low beam, slow speed, use road markings.':'Clear road: maintain safe speed and distance.';
+document.getElementById('weatherMsg').innerHTML='<div class="alert ok">'+advice+'</div>'}
+let sosInt=null,sosSec=0;
+function sendSOS(){state.sos++;save();document.getElementById('sosStatus').textContent='SOS sent (demo). Ambulance point 1.2 km alerted. Location shared.';
+clearInterval(sosInt);sosSec=0;sosInt=setInterval(()=>{sosSec++;document.getElementById('sosTimer').textContent=String(Math.floor(sosSec/60)).padStart(2,'0')+':'+String(sosSec%60).padStart(2,'0')},1000);toast('SOS sent — help is on the way (demo)')}
+function stopSOS(){clearInterval(sosInt);document.getElementById('sosStatus').textContent='Marked safe. Timer stopped.';toast('Glad you are safe')}
+function pinInfo(t){document.getElementById('pinMsg').textContent=t}
+function submitReport(){let loc=document.getElementById('hazLoc').value||'Coimbatore';let type=document.getElementById('hazType').value;
+state.reports.push({type,loc});save();addPoints(30);
+document.getElementById('reportList').innerHTML='<div class="alert ok">Report submitted: '+type+' at '+loc+'. Nearby riders will be warned. +30 points.</div>';toast('Hazard report submitted')}
+function downloadReport(){let txt='RoadCrown AI Safety Report\nCreated by Kathiravan A P\nSafe Points: '+state.points+'\nReports: '+state.reports.length+'\nSOS uses (demo): '+state.sos;
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='roadcrown-safety-report.txt';a.click()}
+
+function brakeCalc(){let s=+document.getElementById('speedRange').value,f=+document.getElementById('roadCond')?.value||1;let v=s/3.6;let react=v*1.5;let brake=(v*v)/(2*6.5)*f;let total=Math.round(react+brake);
+let el=document.getElementById('brakeOut');if(el)el.innerHTML='<div class="alert '+(total>45?'':'ok')+'"><b>Stopping distance at '+s+' km/h: ~'+total+' metres</b><br>Reaction: '+Math.round(react)+' m + Braking: '+Math.round(brake)+' m. That is about '+Math.max(1,Math.round(total/12))+' bus lengths. Keep that much gap.</div>'}
+function shareTrip(){let d=document.getElementById('dest').value||'destination',t=document.getElementById('eta').value||'soon';let msg='I started my trip to '+d+'. Expected reach: '+t+'. Track my safety status on RoadCrown (demo).';
+document.getElementById('shareOut').innerHTML='<div class="alert ok">'+msg+'<br><button class="ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+msg.replace(/'/g,"")+'\');toast(\'Trip message copied\')">Copy Message</button></div>';addPoints(10)}
+function fatigueCheck(){let m=+document.getElementById('rideMin').value||0;let breaks=Math.floor(m/90);document.getElementById('fatigueOut').innerHTML='<div class="alert '+(m>90?'':'ok')+'">'+(m>90?'Plan <b>'+breaks+' break(s)</b> of 10 minutes. Stop, drink water, stretch. Do not ride sleepy.':'Short ride. Still stop if you feel sleepy or tired.')+'</div>'}
+function docCheck(){let now=new Date();let out=[];[['Insurance',document.getElementById('insExp').value],['Licence',document.getElementById('licExp').value]].forEach(([n,v])=>{if(!v){out.push(n+': date not entered');return}let days=Math.ceil((new Date(v)-now)/86400000);out.push(n+': '+(days<0?'<b>EXPIRED '+Math.abs(days)+' days ago</b>':days+' days left'+(days<30?' — renew soon':'')))});
+document.getElementById('docOut').innerHTML='<div class="alert ok">'+out.join('<br>')+'</div>'}
+const preItems=['Helmet strap tight (rider + pillion)','Tyre air and brake check','Headlight / indicator / horn','Fuel enough for trip','Phone on silent / distraction guard','Documents: licence, RC, insurance'];
+function renderPre(){let el=document.getElementById('preList');if(el)el.innerHTML=preItems.map((t,i)=>'<label class="check"><input type="checkbox" id="pre'+i+'"><span>'+t+'</span></label>').join('')}
+function preRide(){let done=preItems.filter((_,i)=>document.getElementById('pre'+i)?.checked).length;let el=document.getElementById('preOut');
+if(done===preItems.length){el.innerHTML='<div class="alert ok">All checked. Safe ride! +25 points</div>';addPoints(25)}else el.innerHTML='<div class="alert">'+done+'/'+preItems.length+' done. Complete all before starting.</div>'}
+renderPre();
+function judgeDemo(){let seq=['dashboard','drive','speed','rider','emergency','map','help','ai','rewards'];let i=0;show(seq[0]);toast('Judge Demo: Dashboard');
+let iv=setInterval(()=>{i++;if(i>=seq.length){clearInterval(iv);toast('Judge Demo complete');return}show(seq[i]);toast('Judge Demo: '+seq[i])},2200)}
+function quickAsk(q){document.getElementById('chatInput').value=q;askAI()}
+let lastAnswer='';
+function speakLast(){if(lastAnswer&&'speechSynthesis' in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(lastAnswer.replace(/<[^>]+>/g,''));u.lang='en-IN';u.rate=.95;speechSynthesis.speak(u)}else toast('Ask a question first, then tap English Voice')}
+function lifeAnswer(raw){
+ const s=raw.toLowerCase();const has=(...w)=>w.some(x=>s.includes(x));
+ if(/^(hi+|hello|hey|good morning|good evening)\b/.test(s.trim()))return 'Hello! 🙏 I am <b>Life AI</b>. How are you? Ask me about car or bike problems, feeling unwell, accident help, speed limits or emergency care. I will explain step by step in English.';
+ if(has('vomit','vomiting','motion sickness','nausea'))return '🤢 <b>Vomiting / motion sickness:</b> 1) Stop the vehicle safely and sit in fresh air. 2) Take small sips of water or ORS. 3) Sit in the front seat, look at the road and avoid the phone. 4) Ginger candy may help. <b>Repeated vomiting, blood, severe headache or fainting: go to hospital or call 108 immediately.</b> Do not drive if you feel unsafe.';
+ if(has('headache','migraine'))return '🤕 <b>Headache:</b> Stop safely, rest, drink water and close your eyes for 10 minutes. Heat, dehydration and lack of sleep can cause headache. <b>Sudden severe headache, vision change, vomiting or weakness: call 108 or go to hospital.</b>';
+ if(has('dizzy','dizziness','faint'))return '😵 <b>Dizziness:</b> Stop the vehicle immediately, lie down with legs slightly raised and sip water. Do not drive alone. <b>Chest pain, breathing trouble or repeated fainting: call 108.</b>';
+ if(has('chest','heart','breath'))return '🆘 <b>This may be an emergency.</b> Stop the vehicle, <b>call 108</b>, sit calmly and loosen tight clothing. Do not drive yourself to hospital. Ask people nearby for help.';
+ if(has('fever','cold','cough'))return '🤒 <b>Fever or cold:</b> Rest is important and drink more water. If fever is high, breathing is difficult or you feel very tired, do not drive — see a doctor. Check whether medicine makes you sleepy before driving.';
+ if(has('dehydrat','heat stroke','sun','thirst'))return '💧 <b>Heat / dehydration:</b> Stop in shade, drink water, ORS or tender coconut and place a wet towel on the neck. <b>Fainting, vomiting or confusion: call 108.</b> Take a water break every hour on long drives.';
+ if(has('puncture','tyre','tire','flat'))return '🏍️ <b>Puncture:</b> Slow down, stop on the safe side and switch on hazard lights. Push a bike slowly to a puncture shop or check Help Nearby. For a car, change the spare wheel on level ground or call a mechanic. Do not stand in the middle of the highway.';
+ if(has('engine heat','overheat','radiator','smoke'))return '🚗 <b>Engine heat or smoke:</b> Stop safely and switch off the engine. <b>Do not open a hot radiator cap immediately</b> — steam can burn you. Wait 20 minutes, then check coolant or water. If there is heavy smoke or fire, move everyone away and call 101 or 112.';
+ if(has('brake fail','brake not working'))return '🛑 <b>Brake failure:</b> Stay calm. Release the accelerator, shift to a lower gear for engine braking, use the handbrake slowly, sound the horn and steer to a safe side. Do not drive again without a mechanic.';
+ if(has('battery','not starting','self start'))return '🔋 <b>Vehicle not starting:</b> Check lights and horn. If they are weak, the battery may be low. Check loose or corroded terminals. Use jump-start help or call a mechanic.';
+ if(has('petrol','fuel','diesel'))return '⛽ <b>Fuel finished:</b> Stop on the safe side and switch on hazard lights. Check Help Nearby for a fuel station. At night, use a torch or reflective clothing and do not walk on the traffic side.';
+ if(has('police','fine','challan','licence check','license check'))return '👮 <b>Police check:</b> Stop calmly, show licence, RC and insurance, and speak respectfully. For a fine, take an official receipt or online challan. Check document expiry in Trip Care.';
+ if(has('rain','wet road'))return '🌧️ <b>Rain driving:</b> Reduce speed by 30%, double following distance, switch on headlights and avoid sudden braking. Ride slowly through standing water. If visibility is very low, stop safely and wait.';
+ if(has('night','dark'))return '🌙 <b>Night driving:</b> Use headlights correctly, wear a reflective jacket on a bike, take breaks if sleepy and reduce speed on unlit roads. Look at the left road edge when facing high beams.';
+ if(has('child','baby','pregnant','elder'))return '👶 <b>Travelling with a child, pregnant person or elder:</b> Drive slowly, take frequent breaks, keep water and snacks ready and use seat belts correctly. For pregnancy, keep the lap belt below the belly. Stop and rest if vomiting or dizziness starts.';
+ if(has('seat belt','seatbelt'))return '🚗 <b>Seat belt:</b> It saves life in an accident. Driver and every passenger must wear it. Keep the diagonal belt across the chest and lap belt on the hips. Airbags do not replace seat belts.';
+ if(has('helmet'))return '⛑️ <b>Helmet:</b> Protection works only when the strap is tight. Rider and pillion must both wear helmets. Use the correct size and keep the visor clean. Do not reuse a helmet after a fall because inner cracks may be hidden.';
+ if(has('school','hospital zone','speed limit','speed'))return '🏫 <b>Speed limits:</b> Narrow road <b>10 km/h</b>, market <b>20</b>, school or hospital zone <b>25</b>, city <b>40</b>, town <b>50</b>, highway <b>80 km/h</b> (car up to 100 where allowed). Open Drive Mode, select the road and RoadCrown will speak: “Go slow. Do not go above the limit.”';
+ if(has('accident','first aid','sos','blood','bleeding','injury'))return '🆘 <b>Accident:</b> 1) <b>Call 108.</b> 2) Make the scene safe and switch on hazard lights. 3) Check breathing. 4) Press a clean cloth firmly on bleeding. 5) If neck injury is suspected, do not remove the helmet or move the person. <b>Golden hour:</b> reaching hospital within 60 minutes can save life.';
+ if(has('tired','sleep','fatigue','break'))return '😴 <b>Tired or sleepy:</b> Do not drive. Take a 10-minute break every 90 minutes — drink water, stretch and wash your face. Coffee is temporary; rest is the real solution.';
+ if(has('family','share','location'))return '👨‍👩‍👧 Turn on <b>Family Live</b> in Live Protection and copy the share message to WhatsApp or SMS. In Trip Care, you can also share destination and expected arrival time.';
+ if(has('insurance','licence','license','document'))return '📄 Enter insurance and licence expiry dates in Trip Care. RoadCrown warns before expiry. Keep original documents or a DigiLocker copy ready.';
+ if(has('braking distance','stopping distance'))return '🛑 Higher speed needs much more stopping distance. Try the Braking Distance Lab in Speed Guard. Wet roads need even more distance.';
+ if(has('pothole','report','hazard'))return '⚠️ Submit the hazard type and location on the Report Hazard page. Nearby riders can be warned and you earn 30 Safe Points.';
+ if(has('curve','turn'))return '↩️ Slow down before the curve, do not brake suddenly in the middle and use the horn lightly where needed. Drive Mode has a Curve Alert voice warning.';
+ if(has('thank','great','super'))return '🙏 Thank you! Reach home happy and safe. Ask me anything else.';
+ if(has('who are you','your name'))return 'I am <b>Life AI</b>, the RoadCrown travel and life guide. I answer in English from local knowledge, with no internet needed. For serious medical problems or emergencies, a doctor or 108 is final.';
+ if(has('bye','see you'))return '👋 Travel safely! Wear a helmet or seat belt, drive slowly and inform family when you reach.';
+ return 'I understood your question. I am a local English guide. Ask specifically about vomiting, headache, puncture, engine heat, accident, speed, helmet, rain or police, and I will explain in detail. <b>Emergency: 108 / 112.</b>';
+}
+function voiceInput(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('Voice input is not supported in this browser — please type in English');return}
+ const r=new SR();r.lang='en-IN';r.interimResults=false;
+ r.onresult=e=>{document.getElementById('chatInput').value=e.results[0][0].transcript;askAI()};
+ r.onerror=()=>toast('I could not hear you — please try again or type in English');
+ toast('🎤 Speak in English...');r.start();
+}
+
+function askAI(){let inp=document.getElementById('chatInput'),q=inp.value.trim();if(!q)return;let log=document.getElementById('chatlog');
+log.innerHTML+='<div class="msg me">'+q.replace(/</g,'&lt;')+'</div>';let a=lifeAnswer(q);lastAnswer=a;
+log.innerHTML+='<div class="msg">❤️ '+a+'</div>';inp.value='';log.scrollTop=log.scrollHeight}
+
+// 3D wireframe sphere + particles
+const c=document.getElementById('canvas'),x=c.getContext('2d');let W,H,mx=.5,my=.5;
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();addEventListener('resize',resize);
+addEventListener('mousemove',e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight});
+let pts=[];for(let i=0;i<70;i++)pts.push({x:Math.random(),y:Math.random(),s:Math.random()*2+1});
+let t=0;function draw(){t+=.01;x.clearRect(0,0,W,H);
+// particles
+pts.forEach(p=>{p.y-=0.0006;if(p.y<0)p.y=1;x.fillStyle='rgba(255,179,71,.7)';x.beginPath();x.arc(p.x*W,p.y*H,p.s,0,7);x.fill()});
+// 3D perspective road at bottom
+let horizon=H*.68,cxRoad=W*(.5+(mx-.5)*.08);
+x.strokeStyle='rgba(255,179,71,.55)';x.lineWidth=3;
+x.beginPath();x.moveTo(cxRoad-30,horizon);x.lineTo(W*.08,H);x.moveTo(cxRoad+30,horizon);x.lineTo(W*.92,H);x.stroke();
+for(let i=0;i<9;i++){let z=((i/9)+(t*.55)%(1/9));let y=horizon+Math.pow(z,2.2)*(H-horizon);let w=8+z*z*W*.34;x.strokeStyle='rgba(255,248,236,'+(.15+z*.7)+')';x.lineWidth=2+z*7;x.beginPath();x.moveTo(cxRoad-w*.06,y);x.lineTo(cxRoad+w*.06,y);x.stroke()}
+// rotating 3D wireframe globe sphere with latitude/longitude
+let cx=W*.90,cy=H*.16,R=Math.min(W,H)*.09;
+function proj(px,py,pz){let ry=t*.9,rx=.55+(my-.5)*.5;let X=px*Math.cos(ry)+pz*Math.sin(ry);let Z=-px*Math.sin(ry)+pz*Math.cos(ry);let Y=py*Math.cos(rx)-Z*Math.sin(rx);let Z2=py*Math.sin(rx)+Z*Math.cos(rx);let sc=1+Z2/(R*4);return[cx+X*sc+(mx-.5)*26,cy+Y*sc+(my-.5)*26,Z2]}
+for(let lat=-2;lat<=2;lat++){x.strokeStyle='rgba(255,179,71,.65)';x.beginPath();for(let a=0;a<=Math.PI*2+.1;a+=.1){let r=R*Math.cos(lat*.42),y=R*Math.sin(lat*.42);let [X,Y]=proj(Math.cos(a)*r,y,Math.sin(a)*r);a===0?x.moveTo(X,Y):x.lineTo(X,Y)}x.stroke()}
+for(let lon=0;lon<6;lon++){x.strokeStyle='rgba(255,107,94,.55)';x.beginPath();for(let a=0;a<=Math.PI*2+.1;a+=.1){let px=Math.cos(a)*R*Math.cos(lon*Math.PI/6),pz=Math.cos(a)*R*Math.sin(lon*Math.PI/6),py=Math.sin(a)*R;let [X,Y]=proj(px,py,pz);a===0?x.moveTo(X,Y):x.lineTo(X,Y)}x.stroke()}
+// orbit rings + glowing dots
+for(let ring=0;ring<2;ring++){x.strokeStyle=ring?'rgba(255,107,94,.5)':'rgba(255,179,71,.75)';x.beginPath();x.ellipse(cx,cy,R*1.35,R*.42,t*.25+ring*.7,0,Math.PI*2);x.stroke();
+let a=t*(1.2+ring*.5)+ring*2;let ox=cx+Math.cos(a)*R*1.35,oy=cy+Math.sin(a)*R*.42;x.fillStyle='#fff8ec';x.beginPath();x.arc(ox,oy,4,0,7);x.fill()}
+// floating shards
+for(let i=0;i<7;i++){let sx=W*(.08+i*.13),sy=H*.16+Math.sin(t*1.4+i)*18;x.save();x.translate(sx,sy);x.rotate(t+i);x.strokeStyle='rgba(255,179,71,.5)';x.strokeRect(-9,-9,18,18);x.restore()}
+requestAnimationFrame(draw)}draw();
+
+let vehicle='bike';const limits={narrow:10,market:20,school:25,city:40,town:50,highway:80};
+const roadNames={narrow:'Narrow road',market:'Market road',school:'School / Hospital zone',city:'City road',town:'Town road',highway:'Highway'};
+let currentSpeed=45,speedIsLive=false,maxSpeed=45,overspeedAlerts=0,lastVoiceAt=0,wasOver=false;
+function speak(t,force){
+ try{
+  let voice=document.getElementById('voiceOn');
+  if(voice&&!voice.checked&&!force)return;
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  let u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.rate=.92;u.pitch=1;
+  speechSynthesis.speak(u);
+ }catch(e){}
+}
+function currentLimit(){let r=document.getElementById('routeType')?.value||'town';let lim=limits[r]||50;if(r==='highway'&&vehicle==='car')lim=100;return lim}
+function setVehicle(v){vehicle=v;document.getElementById('vehIcon').textContent=v==='car'?'🚗':'🏍️';let m=v==='car'?'Car selected. Wear your seat belt. All passengers must belt up.':'Bike selected. Wear your helmet. Keep the strap tight.';document.getElementById('vehOut').textContent=m;speak(m);updateSpeedUI()}
+function routeChange(){updateSpeedUI();let r=document.getElementById('routeType').value,lim=currentLimit();speak(roadNames[r]+'. Speed limit '+lim+' kilometres per hour. Do not go above '+lim+'.')}
+function demoSpeedChange(){if(!speedIsLive){currentSpeed=+document.getElementById('gpsSpeed').value;updateSpeedUI()}else{document.getElementById('gpsSpeedVal').textContent=Math.round(currentSpeed);toast('Live GPS speed is active. Stop GPS to use demo speed.')}}
+function gpsCheck(){demoSpeedChange()}
+function updateSpeedUI(){
+ let r=document.getElementById('routeType')?.value||'town',lim=currentLimit(),sp=Math.max(0,Math.round(currentSpeed));
+ let demo=document.getElementById('gpsSpeed');if(demo&&!speedIsLive)demo.value=Math.min(120,sp);
+ document.getElementById('gpsSpeedVal').textContent=sp;
+ document.getElementById('speedoNum').textContent=sp;
+ let speedo=document.getElementById('speedo');speedo.style.setProperty('--v',Math.min(100,sp/1.2));speedo.style.setProperty('--needle',(-120+Math.min(120,sp)*2)+'deg');
+ document.getElementById('speedSource').textContent=speedIsLive?'SPEED • LIVE GPS':'SPEED • DEMO';
+ document.getElementById('limitSignNum').textContent=lim;
+ document.getElementById('limitTxt').innerHTML='<b>'+roadNames[r]+' limit '+lim+' km/h</b>';
+ document.getElementById('roadInstruction').innerHTML=roadNames[r]+': keep speed at or below <b>'+lim+' km/h</b>. '+(r==='narrow'?'This is a narrow road. Go very slow, watch pedestrians and do not overtake.':r==='market'?'Watch shoppers, parked vehicles and sudden crossings.':r==='school'?'Children and patients may cross suddenly. Go slow.':r==='highway'?'Keep safe distance. Do not stop on the highway except in emergency.':'Slow down near crossings, schools and hospitals.');
+ document.getElementById('vehIcon').style.left=Math.min(82,8+sp*.62)+'%';
+ maxSpeed=Math.max(maxSpeed,sp);document.getElementById('statMax').textContent=maxSpeed+' km/h';
+ let over=sp>lim;
+ speedo.classList.toggle('over',over);
+ let banner=document.getElementById('driveInstruction'),out=document.getElementById('gpsOut'),status=document.getElementById('speedStatus');
+ if(over){
+  banner.className='driveInstruction';banner.textContent='⚠️ GO SLOW! You are at '+sp+' km/h. This road limit is '+lim+' km/h. Do not go above '+lim+' km/h.';
+  status.innerHTML='<b style="color:#ff8a80">Overspeed by '+(sp-lim)+' km/h. Reduce speed now.</b>';
+  out.innerHTML='<div class="alert"><b>⚠️ Overspeed!</b> '+roadNames[r]+' limit is '+lim+' km/h. Go slow now.</div>';
+  let now=Date.now();
+  if(!wasOver){overspeedAlerts++;document.getElementById('statAlerts').textContent=overspeedAlerts}
+  if(now-lastVoiceAt>8000){lastVoiceAt=now;speak('Go slow. Warning. You are travelling at '+sp+' kilometres per hour. This road limit is '+lim+'. Do not go above '+lim+'. Reduce speed now.')}
+ }else{
+  banner.className='driveInstruction safe';banner.textContent='✅ Safe speed: '+sp+' km/h. This road limit is '+lim+' km/h. Keep below '+lim+' km/h.';
+  status.textContent='Safe speed. Keep below '+lim+' km/h.';
+  out.innerHTML='<div class="alert ok"><b>✅ Safe speed.</b> Within '+lim+' km/h limit. '+(vehicle==='car'?'Seat belt on.':'Helmet on.')+'</div>';
+ }
+ wasOver=over;
+}
+function testGoSlow(){let lim=currentLimit();speak('Go slow. Do not go above '+lim+' kilometres per hour on this road. Reduce speed and drive safe.',true);toast('English voice: Go slow. Do not go above '+lim+' km/h.')}
+function curveAlert(){toast('⚠️ Sharp curve ahead — slow down, no overtaking');speak('Sharp curve ahead. Go slow. Do not overtake.')}
+function speakGuide(){let r=document.getElementById('routeType').value,lim=currentLimit();speak((vehicle==='car'?'Wear your seat belt. ':'Wear your helmet. ')+roadNames[r]+'. Speed limit '+lim+' kilometres per hour. Your current speed is '+Math.round(currentSpeed)+'. '+(currentSpeed>lim?'Go slow. Reduce speed now.':'Safe speed. Keep below the limit.'),true)}
+function accidentSOS(){let loc=lastPos?('Live location: '+lastPos.latitude.toFixed(5)+', '+lastPos.longitude.toFixed(5)):'Live location: start GPS to attach location';document.getElementById('sosOut').innerHTML='<div class="alert"><b>🆘 SOS ready (demo flow)</b><br>1. Family message with location — ready to send<br>2. Ambulance 108 — call flow started (demo, no real call)<br>3. '+loc+'<br><b>Real emergency: call 108 / 112 immediately.</b><br><button onclick="shareFamily()">Copy Family Message</button> <button class="ghost" onclick="show(\'emergency\')">First-Aid Steps</button></div>';speak('SOS ready. Help is coming. Stay calm. Call 108 in a real emergency.',true);addPoints(10)}
+try{const q=new URLSearchParams(location.search).get('page');if(q&&document.getElementById(q)){var i=document.getElementById('intro');if(i)i.remove();show(q)}}catch(e){}
+</script><script>
+let realMapObj=null,driveMapObj=null,liveMarker=null,driveMarker=null,accuracyCircle=null,driveAccuracy=null,trailLine=null,trailPoints=[];
+function makeLiveIcon(){return L.divIcon({className:'',html:'<div class="gpsDot">📍</div>',iconSize:[34,34],iconAnchor:[17,17]})}
+function addTiles(map,infoId){let tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);tiles.on('tileerror',()=>{let i=document.getElementById(infoId);if(i)i.textContent='Map frame is ready. Live map tiles need internet. Connect internet and refresh.'});return tiles}
+function initRealMap(){let el=document.getElementById('realMap');if(!el)return;if(typeof L==='undefined'){el.innerHTML='<div style="padding:30px">Offline fallback: connect internet to load the real India and world map.</div>';document.getElementById('mapInfo').textContent='Offline fallback — connect internet for live OpenStreetMap tiles.';return}
+if(realMapObj){setTimeout(()=>realMapObj.invalidateSize(),200);return}
+realMapObj=L.map('realMap').setView([20.5937,78.9629],5);addTiles(realMapObj,'mapInfo');
+[[11.0168,76.9558,'Coimbatore — trauma care nearby'],[13.0827,80.2707,'Chennai'],[28.6139,77.209,'Delhi'],[19.076,72.8777,'Mumbai']].forEach(m=>L.marker([m[0],m[1]],{icon:L.divIcon({className:'',html:'<div style="font-size:28px">📍</div>',iconSize:[28,28]})}).addTo(realMapObj).bindPopup(m[2]));
+document.getElementById('mapInfo').textContent='Real map ready. Zoom in to your street or tap My Location. © OpenStreetMap contributors.';
+setTimeout(()=>realMapObj.invalidateSize(),300);if(lastPos)updateLiveMarkers(lastPos.latitude,lastPos.longitude,lastPos.accuracy,false)}
+function initDriveMap(){let el=document.getElementById('driveMap');if(!el)return;if(typeof L==='undefined'){el.innerHTML='<div style="padding:30px">Offline fallback: connect internet to load the live GPS map. Speedometer and voice warnings still work.</div>';return}
+if(driveMapObj){setTimeout(()=>driveMapObj.invalidateSize(),200);return}
+driveMapObj=L.map('driveMap').setView(lastPos?[lastPos.latitude,lastPos.longitude]:[11.0168,76.9558],lastPos?16:12);addTiles(driveMapObj,'driveMapInfo');
+trailLine=L.polyline([],{color:'#ff5a4e',weight:5}).addTo(driveMapObj);
+setTimeout(()=>driveMapObj.invalidateSize(),300);if(lastPos)updateLiveMarkers(lastPos.latitude,lastPos.longitude,lastPos.accuracy,true)}
+function updateLiveMarkers(lat,lng,accuracy,follow){
+ let ll=[lat,lng];
+ if(realMapObj){if(!liveMarker)liveMarker=L.marker(ll,{icon:makeLiveIcon()}).addTo(realMapObj).bindPopup('You are here — live GPS');else liveMarker.setLatLng(ll);
+  if(accuracy){if(!accuracyCircle)accuracyCircle=L.circle(ll,{radius:accuracy,color:'#ff5a4e',weight:2,fillOpacity:.12}).addTo(realMapObj);else{accuracyCircle.setLatLng(ll);accuracyCircle.setRadius(accuracy)}}}
+ if(driveMapObj){if(!driveMarker)driveMarker=L.marker(ll,{icon:makeLiveIcon()}).addTo(driveMapObj).bindPopup('You are here — live GPS');else driveMarker.setLatLng(ll);
+  if(accuracy){if(!driveAccuracy)driveAccuracy=L.circle(ll,{radius:accuracy,color:'#ff5a4e',weight:2,fillOpacity:.12}).addTo(driveMapObj);else{driveAccuracy.setLatLng(ll);driveAccuracy.setRadius(accuracy)}}
+  let last=trailPoints[trailPoints.length-1];if(!last||Math.abs(last[0]-lat)+Math.abs(last[1]-lng)>0.00005){trailPoints.push(ll);if(trailPoints.length>200)trailPoints.shift();if(trailLine)trailLine.setLatLngs(trailPoints)}
+  let followEl=document.getElementById('followMap');if(follow&&(!followEl||followEl.checked))driveMapObj.setView(ll,Math.max(driveMapObj.getZoom(),16));
+ }
+ let info=document.getElementById('driveMapInfo');if(info)info.textContent='📍 You are here: '+lat.toFixed(5)+', '+lng.toFixed(5)+(accuracy?' • GPS accuracy '+Math.round(accuracy)+' metres':'')+' • Current speed '+Math.round(currentSpeed)+' km/h';
+}
+function mapGo(lat,lng,z,name){show('map');initRealMap();if(realMapObj)realMapObj.setView([lat,lng],z);let i=document.getElementById('mapInfo');if(i)i.textContent='Showing: '+name+'. Zoom in to see the area clearly.'}
+function locateMe(){startDriveGPS(true)}
+const _show=show;show=function(id){_show(id);if(id==='map')setTimeout(initRealMap,100);if(id==='drive'){setTimeout(()=>{initDriveMap();updateSpeedUI()},100)}};
+function flipToggle(el,name){el.classList.toggle('on');let on=el.classList.contains('on');toast(name+(on?' ON ✅':' OFF'));if(window.speechSynthesis&&on){let u=new SpeechSynthesisUtterance(name+' on. Drive safe.');u.lang='en-IN';speechSynthesis.speak(u)}burst(innerWidth/2,innerHeight/2)}
+function burst(x,y){['✚'].forEach((e,i)=>{let d=document.createElement('div');d.className='touchFx';d.textContent=e;d.style.left=x+'px';d.style.top=y+'px';d.style.setProperty('--dx',(Math.cos(i)*90)+'px');d.style.setProperty('--dy',(Math.sin(i)*90-40)+'px');document.body.appendChild(d);setTimeout(()=>d.remove(),1000)});let r=document.createElement('div');r.className='ripple';r.style.left=x+'px';r.style.top=y+'px';document.body.appendChild(r);setTimeout(()=>r.remove(),700)}
+document.addEventListener('pointerdown',e=>burst(e.clientX,e.clientY));
+let lastTrail=0;document.addEventListener('pointermove',e=>{let n=Date.now();if(e.buttons&&n-lastTrail>90){lastTrail=n;let d=document.createElement('div');d.className='touchFx';d.textContent='·';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';d.style.setProperty('--dx','0px');d.style.setProperty('--dy','-60px');document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}});
+</script><script>
+const HOSPITALS={
+coimbatore:[['Peelamedu Trauma Care (sample)',1.2,'24x7 Emergency • Ambulance point'],['City Trauma Centre (sample)',2.4,'24x7 Emergency • ICU'],['General Hospital (sample)',3.8,'Emergency • Blood bank'],['Avinashi Road Hospital (sample)',5.1,'Emergency • X-Ray'],['Gandhipuram Medical Centre (sample)',6.7,'Emergency • Pharmacy'],['Race Course Hospital (sample)',8.3,'Emergency • ICU'],['Saravanampatti Hospital (sample)',11.5,'Emergency • Ambulance']],
+chennai:[['Guindy Emergency Hospital (sample)',1.4,'24x7 Emergency'],['Saidapet Trauma Centre (sample)',2.9,'Emergency • ICU'],['T Nagar Medical Centre (sample)',4.6,'Emergency • Blood bank'],['Adyar Hospital (sample)',6.2,'24x7 Emergency'],['Egmore General Hospital (sample)',8.8,'Emergency • ICU'],['Anna Nagar Hospital (sample)',11.0,'Emergency • Pharmacy']],
+madurai:[['Mattuthavani Trauma Care (sample)',1.6,'24x7 Emergency'],['Goripalayam Hospital (sample)',3.4,'Emergency • ICU'],['Anna Nagar Medical Centre (sample)',5.0,'Emergency'],['Tallakulam Hospital (sample)',6.9,'Emergency • Blood bank'],['Thirunagar Hospital (sample)',10.4,'Emergency • Ambulance']],
+tirupur:[['Old Bus Stand Emergency Care (sample)',0.9,'24x7 Emergency'],['Avinashi Road Hospital (sample)',2.7,'Emergency • ICU'],['Palladam Road Medical Centre (sample)',4.8,'Emergency'],['Kangeyam Road Hospital (sample)',7.1,'Emergency • Pharmacy'],['Perumanallur Hospital (sample)',12.6,'Emergency • Ambulance']]};
+function renderHospitals(){let a=document.getElementById('hospArea');let el=document.getElementById('hospList');if(!a||!el)return;let list=[...(HOSPITALS[a.value]||[])].sort((x,y)=>x[1]-y[1]);el.innerHTML=list.map((h,i)=>'<div class="hospItem"><div><b>'+(i===0?'⭐ Nearest — ':'')+h[0]+'</b><br><span>'+h[2]+'</span><br><button class="ghost" onclick="show(\'map\')">Show on Real Map</button> <a href="tel:108"><button>📞 Call 108</button></a></div><div class="dist">'+h[1].toFixed(1)+' km</div></div>').join('');el.scrollTop=0}
+document.addEventListener('DOMContentLoaded',renderHospitals);setTimeout(renderHospitals,300);
+</script><script>
+let gpsWatch=null,lastPos=null,crashTimer=null,prevFix=null,tripDistanceKm=0;
+const BLACKSPOTS=[['Avinashi Road junction',11.0168,76.9558,'Overspeeding + signal jump'],['NH-544 curve',10.99,76.96,'Sharp curve, wet road'],['School zone Peelamedu',11.026,77.0,'Children crossing peak hour']];
+function setStatus(id,t){let e=document.getElementById(id);if(e)e.textContent=t}
+function calculateGpsSpeed(coords,timestamp){
+ if(coords.speed!==null&&coords.speed!==undefined&&!Number.isNaN(coords.speed))return {kmh:coords.speed*3.6,method:'device GPS speed'};
+ if(prevFix){let seconds=(timestamp-prevFix.time)/1000;if(seconds>=1){let km=distKm(prevFix.lat,prevFix.lng,coords.latitude,coords.longitude);tripDistanceKm+=km;return {kmh:(km/seconds)*3600,method:'calculated from GPS distance and time'}}}
+ return {kmh:0,method:'waiting for next GPS point to calculate speed'};
+}
+function handleGpsPosition(p,openMap){
+ let calc=calculateGpsSpeed(p.coords,p.timestamp||Date.now());
+ if(prevFix&&p.coords.speed!==null&&p.coords.speed!==undefined){tripDistanceKm+=distKm(prevFix.lat,prevFix.lng,p.coords.latitude,p.coords.longitude)}
+ prevFix={lat:p.coords.latitude,lng:p.coords.longitude,time:p.timestamp||Date.now()};
+ lastPos=p.coords;speedIsLive=true;currentSpeed=Math.max(0,Math.min(180,calc.kmh));
+ let sp=Math.round(currentSpeed),acc=Math.round(p.coords.accuracy||0);
+ setStatus('gpsStatus','Live GPS: '+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+' • Speed '+sp+' km/h');
+ let d=document.getElementById('gpsDetail');if(d)d.textContent='Live GPS: '+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+', accuracy '+acc+' metres, speed '+sp+' km/h ('+calc.method+').';
+ setStatus('gpsDriveStatus','✅ Live GPS ON. You are here: '+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5)+'. Speed '+sp+' km/h ('+calc.method+'). Accuracy '+acc+' metres.');
+ let sd=document.getElementById('statDistance');if(sd)sd.textContent=tripDistanceKm.toFixed(2)+' km';
+ let sa=document.getElementById('statAccuracy');if(sa)sa.textContent=acc?acc+' m':'—';
+ initDriveMap();updateLiveMarkers(p.coords.latitude,p.coords.longitude,p.coords.accuracy,true);
+ if(openMap){show('map');initRealMap();if(realMapObj)realMapObj.setView([p.coords.latitude,p.coords.longitude],16);updateLiveMarkers(p.coords.latitude,p.coords.longitude,p.coords.accuracy,false);if(liveMarker)liveMarker.openPopup()}
+ updateSpeedUI();checkBlackspot(p.coords.latitude,p.coords.longitude);
+}
+function startDriveGPS(openMap){
+ let sw=document.getElementById('swGps');if(sw)sw.checked=true;
+ if(gpsWatch!==null){if(lastPos)handleGpsPosition({coords:lastPos,timestamp:Date.now()},openMap);toast('Live GPS is already ON');return}
+ if(!navigator.geolocation){setStatus('gpsDriveStatus','GPS is not supported on this device. Demo speed is showing.');toast('GPS is not supported on this device');return}
+ setStatus('gpsStatus','Locating… please allow location permission');
+ setStatus('gpsDriveStatus','Locating… please allow location permission. Your marker and speed will appear here.');
+ speak('Live GPS starting. Please allow location permission.',true);
+ gpsWatch=navigator.geolocation.watchPosition(p=>handleGpsPosition(p,openMap),e=>{
+  gpsWatch=null;speedIsLive=false;let sw2=document.getElementById('swGps');if(sw2)sw2.checked=false;
+  setStatus('gpsStatus','Location permission denied — demo mode.');
+  setStatus('gpsDriveStatus','Location permission denied. Demo speed is showing. Allow location permission for live GPS marker and real speed.');
+  updateSpeedUI();toast('Location permission denied — demo mode');
+ },{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
+ toast('Live GPS ON');
+}
+function stopDriveGPS(){
+ if(gpsWatch!==null&&navigator.geolocation)navigator.geolocation.clearWatch(gpsWatch);
+ gpsWatch=null;speedIsLive=false;prevFix=null;currentSpeed=+document.getElementById('gpsSpeed').value;
+ let sw=document.getElementById('swGps');if(sw)sw.checked=false;
+ setStatus('gpsStatus','Off — turn on for live location and speed.');
+ setStatus('gpsDriveStatus','GPS is off. Demo speed is showing. Start Live GPS for your real location and speed.');
+ updateSpeedUI();toast('Live GPS OFF');speak('Live GPS off. Demo speed is showing.',true);
+}
+function toggleGPS(el){if(el.checked)startDriveGPS(false);else stopDriveGPS()}
+function distKm(a,b,c,d){let R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;let h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function renderBlack(){let e=document.getElementById('blackList');if(e)e.innerHTML=BLACKSPOTS.map(b=>'<p>⚫ <b>'+b[0]+'</b> — '+b[3]+'</p>').join('')}
+function checkBlackspot(lat,lon){let near=BLACKSPOTS.map(b=>[b[0],distKm(lat,lon,b[1],b[2])]).sort((a,b)=>a[1]-b[1])[0];
+if(near&&near[1]<1){setStatus('blackStatus','⚠️ Blackspot near: '+near[0]+' ('+near[1].toFixed(1)+' km) — slow down');speak('Blackspot ahead. Slow down.')}
+else setStatus('blackStatus','On — nearest blackspot '+(near?near[0]+' '+near[1].toFixed(1)+' km':'—'))}
+function toggleBlackspot(el){renderBlack();if(el.checked){setStatus('blackStatus','On — checking blackspot zones…');if(lastPos)checkBlackspot(lastPos.latitude,lastPos.longitude);else setStatus('blackStatus','On — Avinashi Road junction blackspot ahead (demo), slow down');speak('Blackspot alert on. Drive slow near danger zones.')}else setStatus('blackStatus','Off — warns near accident-prone zones.')}
+function toggleFamily(el){if(el.checked){setStatus('familyStatus','On — family can see trip status (demo share).');shareFamily()}else setStatus('familyStatus','Off — share live trip with family.')}
+function shareFamily(){let name=(document.getElementById('famName')||{}).value||'Family';let loc=lastPos?('https://maps.google.com/?q='+lastPos.latitude+','+lastPos.longitude):'location permission pending';
+let msg='Hi '+name+', I am travelling with RoadCrown AI. Live location: '+loc+' . If SOS comes, please call me / 108.';
+if(navigator.clipboard)navigator.clipboard.writeText(msg).catch(()=>{});let o=document.getElementById('famOut');if(o)o.innerHTML='<div class="alert ok">'+msg+'<br><b>Copied — paste in WhatsApp/SMS.</b></div>';
+setStatus('familyStatus','On — live share message copied for '+name+'.')}
+async function toggleCrash(el){if(el.checked){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission)await DeviceMotionEvent.requestPermission()}catch(e){}
+window.addEventListener('devicemotion',motionCrash);setStatus('crashStatus','On — sudden impact starts 15-sec SOS countdown.');toast('Crash Detection ON')}
+else{window.removeEventListener('devicemotion',motionCrash);cancelCrash();setStatus('crashStatus','Off — sudden impact starts SOS countdown.')}}
+function motionCrash(e){let a=e.accelerationIncludingGravity;if(!a)return;let f=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z);if(f>35)simulateCrash()}
+function simulateCrash(){let o=document.getElementById('crashOut');let n=15;speak('Crash detected. SOS in 15 seconds. Tap I am safe to cancel.');
+if(o)o.innerHTML='<div class="alert"><b>💥 Crash detected (demo).</b> SOS to family + 108 in <b id="crashCount">15</b>s. <button onclick="cancelCrash()">I Am Safe</button></div>';
+clearInterval(crashTimer);crashTimer=setInterval(()=>{n--;let c=document.getElementById('crashCount');if(c)c.textContent=n;
+if(n<=0){clearInterval(crashTimer);show('emergency');accidentSOS();toast('SOS sent to family (demo) — call 108')}},1000)}
+function cancelCrash(){clearInterval(crashTimer);let o=document.getElementById('crashOut');if(o)o.innerHTML='<div class="alert ok">✅ Cancelled — you are safe.</div>';toast('Crash SOS cancelled')}
+async function toggleOffline(el){if(el.checked){let ok=false;try{if('serviceWorker' in navigator){await navigator.serviceWorker.register('/sw.js');ok=true}}catch(e){}
+try{let c=await caches.open('roadcrown-v11');await c.add('/')}catch(e){}
+setStatus('offlineStatus','On — app + first aid cached for offline use.');let o=document.getElementById('offOut');if(o)o.innerHTML='<div class="alert ok">Offline ready'+(ok?' (service worker active)':' (cache saved)')+'. First aid, SOS numbers and guidance work without internet. Map tiles need internet.</div>';toast('Offline Mode ON')}
+else setStatus('offlineStatus','Off — first aid + SOS work without internet.')}
+renderBlack();
+</script></body></html>
